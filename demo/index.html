@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>しろねこ内科クリニック（見本）</title>
+<style>
+body{margin:0;font-family:'BIZ UDPGothic','Hiragino Sans','Noto Sans JP',sans-serif;color:#1f2a37;line-height:1.8;background:#fff}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 32px;border-bottom:1px solid #e5eaf0}
+.logo{font-weight:700;font-size:20px;color:#2f6fb3}nav a{margin-left:24px;color:#1f2a37;text-decoration:none;font-size:15px}
+.hero{background:linear-gradient(135deg,#eaf3fc,#f7fbff);padding:64px 32px;text-align:center}
+.hero h1{font-size:32px;margin:0 0 8px}.hero p{margin:0;color:#4a5866}
+main{max-width:880px;margin:0 auto;padding:32px}
+h2{font-size:22px;border-left:5px solid #2f6fb3;padding-left:12px;margin:40px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid #dde3ea;padding:8px;text-align:center}th{background:#f4f8fc}
+.ai-chat-faq dt{font-weight:700;margin-top:14px}.ai-chat-faq dd{margin:4px 0 0;padding-bottom:12px;border-bottom:1px solid #eef1f4}
+footer{background:#f4f6f8;text-align:center;padding:24px;font-size:13px;color:#5b6775;margin-top:48px}
+</style>
+</head>
+<body>
+<header><div class="logo">しろねこ内科クリニック</div><nav><a href="#hours">診療時間</a><a href="#faq">よくある質問</a><a href="#access">アクセス</a></nav></header>
+<section class="hero"><h1>からだのことを、気軽に相談できる町の内科</h1><p>内科・健康診断・予防接種（見本のホームページです）</p></section>
+<main>
+  <h2 id="hours">診療時間</h2>
+  <table>
+    <tr><th></th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>日・祝</th></tr>
+    <tr><th>9:00〜12:30</th><td>○</td><td>○</td><td>－</td><td>○</td><td>○</td><td>○</td><td>－</td></tr>
+    <tr><th>15:00〜18:30</th><td>○</td><td>○</td><td>－</td><td>○</td><td>○</td><td>－</td><td>－</td></tr>
+  </table>
+  <h2 id="faq">よくある質問</h2>
+  <!-- ↓ Q&A を出したい場所に、この2行を貼る -->
+  <div id="ai-chat-faq"><p>読み込み中…</p></div>
+  <script src="/js/faq.js" data-api="http://127.0.0.1:8797" defer></script>
+  <h2 id="access">アクセス</h2>
+  <p>架空市しろねこ町1-2-3／「しろねこ町」バス停から歩いて2分／駐車場8台</p>
+</main>
+<footer>© しろねこ内科クリニック（架空のクリニックです）</footer>
+<!-- ↓ チャットを付けるのは、この1行だけ -->
+<script src="/js/widget.js" data-api="http://127.0.0.1:8797" data-title="しろねこ内科クリニック" defer></script>
+</body>
+</html>
