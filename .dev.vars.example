@@ -1,0 +1,7 @@
+# 手元で動かすときの設定。このファイルを .dev.vars に写して使う（.dev.vars は git に入れない）
+# 偽物の Gemini につなぐなら、キーは何でもよい
+GEMINI_API_KEY=fake-key-for-local
+GEMINI_BASE_URL=http://127.0.0.1:8795
+# 12字以上。短いと管理画面には誰も入れない
+ADMIN_PASSWORD=local-demo-password-2026
+ALLOWED_ORIGINS=http://127.0.0.1:8796
