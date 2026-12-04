@@ -5,7 +5,7 @@
 import { addTokens, bumpToday, jstDay, listFaq, logQuestion } from './db.ts';
 import { askGemini } from './gemini.ts';
 import { foreignContacts, maskPersonal } from './pii.ts';
-import { UNKNOWN_REPLY, buildSystemPrompt, fixedReply, isUnknownAnswer, needsFixedReply, normalizeQuestion } from './rules.ts';
+import { UNKNOWN_REPLY, buildSystemPrompt, classifyQuestion, emergencyReply, fixedReply, isUnknownAnswer, normalizeQuestion } from './rules.ts';
 
 export interface ChatEnv {
   readonly DB: D1Database;
@@ -69,15 +69,20 @@ export async function handleChat(
   const raw = typeof body?.message === 'string' ? body.message.trim() : '';
   if (!raw || raw.length > MAX_LEN) return reply(origin, 'error', `質問は${MAX_LEN}字までで入れてください。`, 400);
 
-  // 4. 電話番号・メールを伏せる（Gemini にも記録にも、伏せたものしか渡さない）
-  const question = maskPersonal(raw);
+  // 4. 電話番号・メールを伏せる（Gemini にも記録にも、伏せたものしか渡さない）。
+  //    囲みのタグを閉じられないよう、< > も全角にする
+  const question = maskPersonal(raw).replace(/</g, '＜').replace(/>/g, '＞');
 
-  // 5. 症状・お薬・診断の相談は AI に回さない
-  if (needsFixedReply(question)) return reply(origin, 'fixed', fixedReply(env.CLINIC_PHONE));
+  // 5. 一刻を争う訴えは119番、症状・お薬・診断の相談は決まった返事。どちらも AI に回さず、記録にも残さない
+  const sort = classifyQuestion(question);
+  if (sort === 'emergency') return reply(origin, 'fixed', emergencyReply(question));
+  if (sort === 'medical') return reply(origin, 'fixed', fixedReply(env.CLINIC_PHONE));
 
   // 6. 1日の上限（いたずらで料金が膨らまないように）
+  // ⚠️ 上限が読めない（書き忘れ・数字でない）ときは、呼ばない側に倒す（NaN だと上限が効かなくなる）
+  const limit = Number.parseInt(env.DAILY_LIMIT, 10);
   const day = jstDay(now);
-  if ((await bumpToday(env.DB, day)) > Number(env.DAILY_LIMIT)) {
+  if (!Number.isFinite(limit) || limit <= 0 || (await bumpToday(env.DB, day)) > limit) {
     return reply(origin, 'busy', `ただいま混み合っています。お手数ですが、お電話（${env.CLINIC_PHONE}）でおたずねください。`, 503);
   }
 

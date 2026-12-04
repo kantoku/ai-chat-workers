@@ -8,7 +8,11 @@ const SEP = '[\\s\\-ー－−‐()（）.]*';
 // 0 か +81 で始まり、区切りの字をはさんで数字が続くもの（0 のあと9〜10けた）
 const PHONE = new RegExp(`(?:\\+81${SEP}\\(?0?|(?<![\\d])\\(?0)(?:${SEP}\\d){9,10}(?!\\d)`, 'g');
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-const URL_RE = /https?:\/\/[^\s"'<>）)」]+|(?<![@\w.-])(?:[a-z0-9-]+\.)+(?:com|jp|net|org|info|xyz|site|online|link|biz|co|page|dev|app)\b(?:\/[^\s"'<>）)」]*)?/gi;
+// ⚠️ 末尾を決め打ちにしない（.tk などをすり抜けた。security-reviewer 2026-12-04）。英字2字以上で終わる「○○.○○」は全部 URL とみる
+const URL_RE = /https?:\/\/[^\s"'<>）)」]+|(?<![@\w.-])(?:[a-z0-9-]+\.)+[a-z]{2,}\b(?:\/[^\s"'<>）)」]*)?/gi;
+// 年から書いた日付（生年月日など）と、8けた以上の数字（保険証の番号など）
+const FULL_DATE = /(?:19|20)\d{2}\s*[年/.-]\s*\d{1,2}\s*[月/.-]\s*\d{1,2}日?|[昭平令SHR]\s?\d{1,2}\s*[年/.]\s*\d{1,2}\s*[月/.]\s*\d{1,2}日?/g;
+const LONG_NUMBER = /\d{8,}/g;
 
 function phoneDigits(m: string): string | null {
   let d = m.replace(/\D/g, '');
@@ -16,11 +20,13 @@ function phoneDigits(m: string): string | null {
   return d.length >= 10 && d.length <= 11 && d.startsWith('0') ? d : null;
 }
 
-/** お客さんが書いた電話番号・メールアドレスを伏せる（Gemini に送る前と、記録に残す前） */
+/** お客さんが書いた電話番号・メールアドレス・年からの日付・長い番号を伏せる（Gemini に送る前と、記録に残す前） */
 export function maskPersonal(text: string): string {
   return halfWidth(text)
     .replace(EMAIL, '［メール］')
-    .replace(PHONE, (m) => (phoneDigits(m) ? '［電話］' : m));
+    .replace(PHONE, (m) => (phoneDigits(m) ? '［電話］' : m))
+    .replace(FULL_DATE, '［日付］')
+    .replace(LONG_NUMBER, '［番号］');
 }
 
 /** 文の中の電話番号（数字だけの形）と URL（小文字）を拾う */

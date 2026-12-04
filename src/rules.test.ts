@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isUnknownAnswer, needsFixedReply } from './rules.ts';
+import { classifyQuestion, emergencyReply, isUnknownAnswer, needsFixedReply } from './rules.ts';
 import { maskPersonal } from './pii.ts';
 
 test('症状・お薬・診断の相談は AI に回さない', () => {
@@ -28,4 +28,25 @@ test('電話番号とメールを伏せる', () => {
   assert.equal(maskPersonal('090-1234-5678 にかけて'), '［電話］ にかけて');
   assert.equal(maskPersonal('tanaka@example.com です'), '［メール］ です');
   assert.equal(maskPersonal('9時に行きます'), '9時に行きます');
+});
+
+test('一刻を争う訴えは、いちばん先に119番（security-reviewer 2026-12-04 にすり抜けた言い方）', () => {
+  for (const q of ['意識がありません', '胸が苦しい', 'けいれんしています', '血が止まらない', '死にたい', '父が倒れました', '息ができない', 'やけどしました', '子どもが薬を飲み込んだ']) {
+    assert.equal(classifyQuestion(q), 'emergency', q);
+  }
+  assert.match(emergencyReply('死にたい'), /まもろうよ こころ/);
+  assert.doesNotMatch(emergencyReply('胸が苦しい'), /まもろうよ/);
+});
+
+test('前はすり抜けた症状の言い方も止める', () => {
+  for (const q of ['子どもが39度あります', '高熱です', '吐いています', '頭痛がひどい', 'コロナ陽性でした']) {
+    assert.equal(classifyQuestion(q), 'medical', q);
+  }
+});
+
+test('生年月日と長い番号も伏せる', () => {
+  assert.equal(maskPersonal('1980年4月1日生まれです'), '［日付］生まれです');
+  assert.equal(maskPersonal('S55.4.1'), '［日付］');
+  assert.equal(maskPersonal('保険証は12345678'), '保険証は［番号］');
+  assert.equal(maskPersonal('12月5日に行きます'), '12月5日に行きます');
 });

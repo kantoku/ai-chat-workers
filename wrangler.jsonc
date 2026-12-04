@@ -11,8 +11,12 @@
   // ⚠️ 本番では `wrangler d1 create ai-chat` で作り、出てきた id に書き換える
   "d1_databases": [{ "binding": "DB", "database_name": "ai-chat", "database_id": "00000000-0000-0000-0000-000000000000" }],
   // 1人（IP）あたりの回数の上限。IP は数えるだけで保存しない
-  "ratelimits": [{ "name": "CHAT_LIMIT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } }],
-  // 90日より古い記録を消す（毎日 3:00 JST）
+  "ratelimits": [
+    { "name": "CHAT_LIMIT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    // 管理画面（パスワードを何度も試させない）
+    { "name": "ADMIN_LIMIT", "namespace_id": "2002", "simple": { "limit": 20, "period": 60 } }
+  ],
+  // 30日より古い記録を消す（毎日 3:00 JST）
   "triggers": { "crons": ["0 18 * * *"] },
   "vars": {
     "CLINIC_NAME": "しろねこ内科クリニック",

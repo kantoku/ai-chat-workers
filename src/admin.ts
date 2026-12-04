@@ -7,6 +7,8 @@ import { estimateYen } from './price.ts';
 
 export interface AdminEnv {
   readonly DB: D1Database;
+  /** パスワードを何度も試させない（IP ごと） */
+  readonly ADMIN_LIMIT: RateLimit;
   readonly ADMIN_PASSWORD: string;
   readonly CLINIC_NAME: string;
 }
@@ -22,7 +24,12 @@ const HEADERS = {
 async function sameText(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
   const [x, y] = await Promise.all([crypto.subtle.digest('SHA-256', enc.encode(a)), crypto.subtle.digest('SHA-256', enc.encode(b))]);
-  return crypto.subtle.timingSafeEqual(x, y);
+  // どちらも32バイトなので、全部のバイトを最後まで比べる（途中で抜けない）
+  const a8 = new Uint8Array(x);
+  const b8 = new Uint8Array(y);
+  let diff = 0;
+  for (let i = 0; i < a8.length; i += 1) diff |= (a8[i] ?? 0) ^ (b8[i] ?? 0);
+  return diff === 0;
 }
 
 async function authorized(request: Request, password: string): Promise<boolean> {
@@ -30,15 +37,22 @@ async function authorized(request: Request, password: string): Promise<boolean> 
   if (!password || password.length < 12) return false;
   const h = request.headers.get('authorization') ?? '';
   if (!h.startsWith('Basic ')) return false;
-  const decoded = atob(h.slice(6));
-  const given = decoded.slice(decoded.indexOf(':') + 1);
-  return sameText(given, password);
+  try {
+    // UTF-8 として読む（atob だけだと日本語のパスワードが一致しない）。壊れた値は「入れない」にする
+    const decoded = new TextDecoder().decode(Uint8Array.from(atob(h.slice(6)), (c) => c.charCodeAt(0)));
+    const given = decoded.slice(decoded.indexOf(':') + 1);
+    return await sameText(given, password);
+  } catch {
+    return false;
+  }
 }
 
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 
 export async function handleAdmin(request: Request, env: AdminEnv, now: Date = new Date()): Promise<Response> {
+  const ip = request.headers.get('cf-connecting-ip') ?? 'local';
+  if (!(await env.ADMIN_LIMIT.limit({ key: ip })).success) return new Response('少し時間をおいてください', { status: 429 });
   if (!(await authorized(request, env.ADMIN_PASSWORD))) {
     return new Response('パスワードが必要です', { status: 401, headers: { 'www-authenticate': 'Basic realm="admin", charset="UTF-8"' } });
   }

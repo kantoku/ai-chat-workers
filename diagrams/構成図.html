@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<style>
+body{margin:0;width:1600px;height:960px;background:#f7f9fb;font-family:'BIZ UDPGothic','Hiragino Sans','Noto Sans JP',sans-serif;color:#1f2a37;position:relative}
+h1{position:absolute;left:56px;top:36px;margin:0;font-size:34px}
+.sub{position:absolute;left:56px;top:88px;font-size:19px;color:#5b6775}
+.zone{position:absolute;border-radius:20px;border:2px dashed #b9c4d0}
+.zone .lab{position:absolute;top:-16px;left:20px;background:#f7f9fb;padding:0 10px;font-size:17px;color:#5b6775;font-weight:700}
+.box{position:absolute;background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,.08);border:2px solid #dbe3ec;padding:18px 20px;box-sizing:border-box}
+.box h2{margin:0 0 8px;font-size:23px}.box p{margin:0;font-size:17px;line-height:1.6;color:#3d4a58}
+.blue{border-color:#2f6fb3}.blue h2{color:#2f6fb3}
+.orange{border-color:#e39b3b}.orange h2{color:#c2741a}
+.green{border-color:#3a9a6a}.green h2{color:#2c7d55}
+ol{margin:6px 0 0;padding-left:26px;font-size:17px;line-height:1.75;color:#3d4a58}
+.n{display:inline-block;width:30px;height:30px;border-radius:50%;background:#2f6fb3;color:#fff;font-weight:700;text-align:center;line-height:30px;font-size:17px;margin-right:6px}
+.tag{position:absolute;font-size:16px;color:#2f6fb3;font-weight:700;background:#f7f9fb;padding:0 6px}
+code{font-family:Consolas,monospace;font-size:15px;background:#eef2f6;padding:1px 6px;border-radius:4px}
+svg{position:absolute;left:0;top:0}
+</style>
+<h1>しくみの全体図</h1>
+<div class="sub">クリニックにパソコンは置きません。サーバーは Cloudflare Workers、AI は Gemini API です</div>
+
+<svg width="1600" height="960">
+  <defs><marker id="a" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" refX="20" refY="11" orient="auto"><path d="M0,0 L22,11 L0,22 z" fill="#2f6fb3"/></marker>
+  <marker id="g" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" refX="20" refY="11" orient="auto"><path d="M0,0 L22,11 L0,22 z" fill="#3a9a6a"/></marker></defs>
+  <line x1="330" y1="330" x2="410" y2="330" stroke="#2f6fb3" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="690" y1="330" x2="770" y2="330" stroke="#2f6fb3" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="1150" y1="300" x2="1230" y2="300" stroke="#2f6fb3" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="1230" y1="380" x2="1150" y2="380" stroke="#2f6fb3" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="960" y1="560" x2="960" y2="660" stroke="#3a9a6a" stroke-width="4" marker-end="url(#g)"/>
+  <line x1="690" y1="760" x2="780" y2="760" stroke="#3a9a6a" stroke-width="4" marker-end="url(#g)"/>
+</svg>
+<span class="tag" style="left:336px;top:296px">質問</span>
+<span class="tag" style="left:1164px;top:264px">⑥ 聞く</span>
+<span class="tag" style="left:1164px;top:392px">答え</span>
+
+<div class="box" style="left:56px;top:220px;width:270px;height:220px">
+  <h2>お客さん</h2><p>スマホやパソコンで、クリニックのホームページを見ている人。右下の「チャットで聞く」を押して質問する</p>
+</div>
+<div class="box blue" style="left:414px;top:220px;width:272px;height:220px">
+  <h2>今のホームページ</h2><p>WordPress でも何でもよい。<br>貼るのは <code>widget.js</code> の<b>1行だけ</b></p>
+</div>
+<div class="zone" style="left:760px;top:170px;width:400px;height:400px"><span class="lab">Cloudflare（ネットの上）</span></div>
+<div class="box blue" style="left:780px;top:196px;width:370px;height:360px">
+  <h2>チャットのサーバー（Workers）</h2>
+  <ol>
+    <li>よそのサイトからは断る</li>
+    <li>1人の回数に上限</li>
+    <li>電話番号・メールを伏せる</li>
+    <li>症状・お薬の相談は<b>AI に回さず</b>決まった返事</li>
+    <li>1日の回数に上限（料金の天井）</li>
+    <li>案内＋よくある質問を付けて Gemini に聞く</li>
+  </ol>
+</div>
+<div class="box orange" style="left:1240px;top:236px;width:300px;height:200px">
+  <h2>Gemini API</h2><p>Google の AI。<br>案内に書いてあることだけで答えるよう、決まりを付けて聞く</p>
+</div>
+<div class="box green" style="left:780px;top:666px;width:370px;height:200px">
+  <h2>D1（記録）</h2><p>・答えられなかった質問（30日で消す）<br>・よくある質問（人が答えたもの）<br>・1日の回数とトークン数</p>
+</div>
+<div class="box green" style="left:356px;top:666px;width:330px;height:200px">
+  <h2>管理画面</h2><p>クリニックの人が、答えられなかった質問に答える。答えると、チャットとホームページの Q&amp;A に出る</p>
+</div>
+</html>

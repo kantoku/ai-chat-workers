@@ -11,7 +11,7 @@
   fetch(api + '/api/faq')
     .then((r) => (r.ok ? r.json() : []))
     .then((list) => {
-      if (!Array.isArray(list) || !list.length) return;
+      if (!Array.isArray(list) || !list.length) { box.replaceChildren(); return; }
       const dl = document.createElement('dl');
       dl.className = 'ai-chat-faq';
       for (const f of list) {
@@ -23,5 +23,5 @@
       }
       box.replaceChildren(dl);
     })
-    .catch(() => { /* 読めないときは何も出さない（ホームページの表示を壊さない） */ });
+    .catch(() => { box.replaceChildren(); /* 読めないときは何も出さない（ホームページの表示を壊さない） */ });
 })();

@@ -71,8 +71,9 @@ export async function monthUsage(db: D1Database, month: string): Promise<UsageTo
   return row ?? { requests: 0, in_tokens: 0, out_tokens: 0 };
 }
 
-/** 90日より古い質問の記録を消す（毎日の Cron から） */
+/** 30日より古い質問の記録を消す（毎日の Cron から）。病院の問い合わせなので長く持たない */
+export const KEEP_DAYS = 30;
 export async function purgeOld(db: D1Database, now: Date = new Date()): Promise<void> {
-  const cut = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString();
+  const cut = new Date(now.getTime() - KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
   await db.prepare('DELETE FROM questions WHERE last_at < ?').bind(cut).run();
 }
